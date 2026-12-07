@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SecPulse 安全脉搏 — 全球数据安全与网络漏洞实时监控看板</title>
+  <meta name="description" content="聚合 NVD CVE、CISA KEV 在野利用漏洞库、GitHub Advisories、ZDI、国内外安全社区与全球数据泄露通报的静态安全情报监控台。" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%230f172a'/><path d='M50 14L82 28V52C82 72 68 85 50 90C32 85 18 72 18 52V28L50 14Z' fill='none' stroke='%2338bdf8' stroke-width='7'/><path d='M32 52H43L48 37L55 66L61 52H69' fill='none' stroke='%23f43f5e' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/></svg>" />
+  <link rel="stylesheet" href="./assets/styles.css" />
+</head>
+<body>
+  <div class="bg-grid" aria-hidden="true"></div>
+
+  <!-- Top Navigation Bar -->
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 36 36" fill="none">
+            <path d="M18 3L31 8.5V18.5C31 26.8 25.4 31.9 18 34C10.6 31.9 5 26.8 5 18.5V8.5L18 3Z" stroke="currentColor" stroke-width="2.4"/>
+            <path d="M10 19H14.5L16.8 12.5L19.8 24.5L22.2 19H26" stroke="#f43f5e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title-row">
+            <h1 class="brand-title">SecPulse <span class="brand-sub">安全脉搏</span></h1>
+            <span class="live-pill" id="sourceStatusBtn" role="button" tabindex="0" title="点击查看全部情报源抓取状态">
+              <span class="pulse-dot"></span>
+              <span id="sourceHealthText">加载情报源…</span>
+            </span>
+          </div>
+          <p class="brand-desc">全球网络漏洞 (CVE / KEV / 0-Day)、国内外安全资讯与数据泄露态势监控</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <div class="updated-meta" id="updatedMeta">数据同步中…</div>
+        <button type="button" class="btn btn-ghost" id="exportCsvBtn" title="将当前筛选结果导出为 CSV">
+          <span>📥 导出 CSV</span>
+        </button>
+        <button type="button" class="btn btn-ghost" id="themeToggleBtn" title="切换深色 / 浅色外观">
+          <span id="themeIcon">☀️ 浅色</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <!-- KPI Metric Cards -->
+    <section class="kpi-grid" aria-label="核心态势指标">
+      <button type="button" class="kpi-card kpi-total active-kpi" data-kpi="all">
+        <div class="kpi-label">监控情报总量</div>
+        <div class="kpi-value" id="kpiTotal">--</div>
+        <div class="kpi-foot">去重聚合多源动态</div>
+      </button>
+
+      <button type="button" class="kpi-card kpi-kev" data-kpi="kev">
+        <div class="kpi-label">🔥 在野利用漏洞 (KEV)</div>
+        <div class="kpi-value" id="kpiKev">--</div>
+        <div class="kpi-foot">已被黑客实战利用，需优先修复</div>
+      </button>
+
+      <button type="button" class="kpi-card kpi-critical" data-kpi="critical">
+        <div class="kpi-label">🚨 严重级别 (Critical)</div>
+        <div class="kpi-value" id="kpiCritical">--</div>
+        <div class="kpi-foot">CVSS ≥ 9.0 / 0-Day / 重大泄露</div>
+      </button>
+
+      <button type="button" class="kpi-card kpi-high" data-kpi="high">
+        <div class="kpi-label">⚠️ 高危风险 (High)</div>
+        <div class="kpi-value" id="kpiHigh">--</div>
+        <div class="kpi-foot">CVSS 7.0–8.9 / 公开 PoC / 勒索事件</div>
+      </button>
+
+      <button type="button" class="kpi-card kpi-24h" data-kpi="24h">
+        <div class="kpi-label">⚡ 近 24 小时新增</div>
+        <div class="kpi-value" id="kpi24h">--</div>
+        <div class="kpi-foot">最新披露漏洞与安全快讯</div>
+      </button>
+    </section>
+
+    <!-- Category Tabs -->
+    <nav class="category-tabs" aria-label="情报分类切换">
+      <button type="button" class="cat-tab active" data-category="all">
+        <span>全部情报</span>
+        <span class="cat-count" id="countAll">0</span>
+      </button>
+      <button type="button" class="cat-tab" data-category="vuln_db">
+        <span>🏛️ 官方漏洞库与通告</span>
+        <span class="cat-count" id="countVuln">0</span>
+      </button>
+      <button type="button" class="cat-tab" data-category="intl_news">
+        <span>🌍 国际安全媒体</span>
+        <span class="cat-count" id="countIntl">0</span>
+      </button>
+      <button type="button" class="cat-tab" data-category="cn_sec">
+        <span>🇨🇳 国内安全社区与情报</span>
+        <span class="cat-count" id="countCn">0</span>
+      </button>
+      <button type="button" class="cat-tab" data-category="data_breach">
+        <span>🔓 数据泄露与合规动态</span>
+        <span class="cat-count" id="countBreach">0</span>
+      </button>
+    </nav>
+
+    <!-- Filter & Search Control Bar -->
+    <section class="filter-panel" aria-label="多维筛选与搜索">
+      <div class="search-row">
+        <div class="search-input-wrap">
+          <span class="search-icon" aria-hidden="true">🔍</span>
+          <input
+            type="search"
+            id="searchInput"
+            placeholder="搜索 CVE 编号 (如 CVE-2026-...)、厂商组件 (Linux / Fortinet / WordPress / OpenSSL)、勒索团伙或关键词… (按 / 快捷聚焦)"
+            autocomplete="off"
+          />
+          <button type="button" class="clear-search-btn hidden" id="clearSearchBtn" aria-label="清空搜索">✕</button>
+        </div>
+
+        <div class="filter-selects">
+          <select id="severitySelect" aria-label="按严重等级筛选">
+            <option value="all">全部风险等级</option>
+            <option value="kev">🔥 仅看在野利用 (CISA KEV)</option>
+            <option value="critical_high">🚨 严重 + 高危 (Critical &amp; High)</option>
+            <option value="critical">严重 (Critical / CVSS ≥ 9.0)</option>
+            <option value="high">高危 (High / CVSS 7.0–8.9)</option>
+            <option value="medium">中危 (Medium / CVSS 4.0–6.9)</option>
+            <option value="info">安全资讯 / 通报 (Info)</option>
+          </select>
+
+          <select id="sourceSelect" aria-label="按具体情报源筛选">
+            <option value="all">全部情报来源 (16)</option>
+          </select>
+
+          <select id="timeSelect" aria-label="按发布时间范围筛选">
+            <option value="all">全部时间</option>
+            <option value="24h">最近 24 小时</option>
+            <option value="3d">最近 3 天</option>
+            <option value="7d">最近 7 天</option>
+            <option value="30d">最近 30 天</option>
+          </select>
+
+          <select id="sortSelect" aria-label="排序方式">
+            <option value="newest">⏱️ 最新发布优先</option>
+            <option value="severity">🚨 严重等级 / CVSS 优先</option>
+            <option value="kev_first">🔥 在野利用优先</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="topic-bar">
+        <div class="topic-chips" id="topicChips">
+          <button type="button" class="chip active" data-tag="all">全部话题</button>
+          <button type="button" class="chip" data-tag="0-Day / 在野利用">0-Day / 在野利用</button>
+          <button type="button" class="chip" data-tag="RCE / 远程执行">RCE / 远程执行</button>
+          <button type="button" class="chip" data-tag="公开PoC/EXP">公开 PoC / EXP</button>
+          <button type="button" class="chip" data-tag="勒索软件">勒索软件</button>
+          <button type="button" class="chip" data-tag="数据泄露">数据泄露</button>
+          <button type="button" class="chip" data-tag="合规与监管">合规与监管</button>
+          <button type="button" class="chip" data-tag="供应链安全">供应链安全</button>
+          <button type="button" class="chip" data-tag="AI 安全">AI 安全</button>
+          <button type="button" class="chip" data-tag="网络与边界设备">网络与边界设备</button>
+          <button type="button" class="chip" data-tag="终端与系统">终端与系统</button>
+          <button type="button" class="chip chip-star" data-tag="__starred__">★ 收藏夹 (<span id="starredCount">0</span>)</button>
+        </div>
+
+        <div class="toolbar-right">
+          <span class="result-summary" id="resultSummary">共 0 条结果</span>
+          <button type="button" class="btn-link hidden" id="resetFiltersBtn">重置筛选</button>
+          <div class="view-switch" role="group" aria-label="视图模式">
+            <button type="button" class="view-btn active" data-view="grid" title="卡片视图">▦</button>
+            <button type="button" class="view-btn" data-view="compact" title="紧凑列表视图">☰</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Feed Items Container -->
+    <section id="feedContainer" class="feed-grid" aria-live="polite">
+      <div class="loading-state">正在加载安全情报数据…</div>
+    </section>
+
+    <div class="load-more-wrap hidden" id="loadMoreWrap">
+      <button type="button" class="btn btn-primary" id="loadMoreBtn">加载更多情报</button>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>
+        <strong>SecPulse 安全脉搏</strong> · 纯静态无后端架构，由定时采集脚本驱动更新（兼容 GitHub Pages 子路径部署）
+      </div>
+      <div class="footer-links">
+        <button type="button" class="btn-link" id="footerSourceBtn">查看 16 个数据源健康状态</button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Slide-over Detail Drawer -->
+  <div class="drawer-backdrop hidden" id="drawerBackdrop"></div>
+  <aside class="detail-drawer hidden" id="detailDrawer" aria-labelledby="drawerTitle">
+    <div class="drawer-header">
+      <div id="drawerBadges" class="badge-row"></div>
+      <button type="button" class="icon-close-btn" id="closeDrawerBtn" aria-label="关闭详情">✕</button>
+    </div>
+    <div class="drawer-body">
+      <h2 id="drawerTitle" class="drawer-title"></h2>
+      <div id="drawerMeta" class="drawer-meta"></div>
+      <div id="drawerCvssBox" class="cvss-box hidden"></div>
+      <div class="drawer-section">
+        <h3>情报摘要与风险详情</h3>
+        <p id="drawerSummary" class="drawer-summary"></p>
+      </div>
+      <div id="drawerCveSection" class="drawer-section hidden">
+        <h3>关联漏洞编号 (点击直达官方库)</h3>
+        <div id="drawerCves" class="cve-links"></div>
+      </div>
+      <div id="drawerTagSection" class="drawer-section hidden">
+        <h3>技术标签与受影响领域</h3>
+        <div id="drawerTags" class="card-tags"></div>
+      </div>
+    </div>
+    <div class="drawer-footer">
+      <button type="button" class="btn btn-ghost" id="drawerStarBtn">☆ 加入收藏</button>
+      <a id="drawerOriginLink" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-primary">
+        前往原始发布页阅读全文 ↗
+      </a>
+    </div>
+  </aside>
+
+  <!-- Source Health Modal -->
+  <div class="modal-backdrop hidden" id="sourceModalBackdrop">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="sourceModalTitle">
+      <div class="modal-header">
+        <h2 id="sourceModalTitle">📡 监控数据源实时状态</h2>
+        <button type="button" class="icon-close-btn" id="closeSourceModalBtn" aria-label="关闭弹窗">✕</button>
+      </div>
+      <p class="modal-desc">
+        数据由 <code>scripts/fetch_feeds.py</code> 并发拉取并通过 GitHub Actions 定时构建为静态 <code>data/feeds.json</code>。点击任意来源可直接按该来源筛选。
+      </p>
+      <div class="source-list" id="sourceStatusList"></div>
+    </div>
+  </div>
+
+  <script src="./assets/app.js" defer></script>
+</body>
+</html>
