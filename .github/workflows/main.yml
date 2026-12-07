@@ -25,34 +25,36 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup Python 3.12
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: "3.12"
 
-      - name: Fetch latest CVE, KEV, Security News & Data Breach feeds
+      - name: Fetch feeds & prepare static site bundle
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: python scripts/fetch_feeds.py
-
-      - name: Prepare clean static site bundle
         run: |
+          PROJECT_DIR="."
+          if [ -f "cyber-sec-monitor/scripts/fetch_feeds.py" ]; then
+            PROJECT_DIR="cyber-sec-monitor"
+          fi
+          python "$PROJECT_DIR/scripts/fetch_feeds.py"
           mkdir -p _site/assets _site/data
-          cp index.html _site/
+          cp "$PROJECT_DIR/index.html" _site/
           touch _site/.nojekyll
-          cp -r assets/* _site/assets/
-          cp data/feeds.json _site/data/feeds.json
+          cp -r "$PROJECT_DIR/assets/"* _site/assets/
+          cp "$PROJECT_DIR/data/feeds.json" _site/data/feeds.json
 
       - name: Setup Pages
-        uses: actions/configure-pages@v5
+        uses: actions/configure-pages@v6
 
       - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v5
         with:
           path: "_site"
 
       - name: Deploy to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
