@@ -31,6 +31,8 @@
     visibleCount: PAGE_SIZE,
     category: "all",
     severity: "all",
+    region: "all",
+    country: "all",
     source: "all",
     timeRange: "all",
     sortBy: "newest",
@@ -79,9 +81,20 @@
     searchInput: document.getElementById("searchInput"),
     clearSearchBtn: document.getElementById("clearSearchBtn"),
     severitySelect: document.getElementById("severitySelect"),
+    countrySelect: document.getElementById("countrySelect"),
     sourceSelect: document.getElementById("sourceSelect"),
     timeSelect: document.getElementById("timeSelect"),
     sortSelect: document.getElementById("sortSelect"),
+    regionChips: document.getElementById("regionChips"),
+    regCountAll: document.getElementById("regCountAll"),
+    regCountSpecific: document.getElementById("regCountSpecific"),
+    regCountCN: document.getElementById("regCountCN"),
+    regCountNA: document.getElementById("regCountNA"),
+    regCountEU: document.getElementById("regCountEU"),
+    regCountJPKR: document.getElementById("regCountJPKR"),
+    regCountAPAC: document.getElementById("regCountAPAC"),
+    regCountOTHER: document.getElementById("regCountOTHER"),
+    regCountGLOBAL: document.getElementById("regCountGLOBAL"),
     topicChips: document.getElementById("topicChips"),
     starredCount: document.getElementById("starredCount"),
     resultSummary: document.getElementById("resultSummary"),
@@ -174,6 +187,34 @@
     }
   }
 
+  function normalizeItemGeo(item) {
+    if (!Array.isArray(item.regions) || item.regions.length === 0) {
+      item.regions = ["GLOBAL"];
+    }
+    if (!Array.isArray(item.countries) || item.countries.length === 0) {
+      item.countries = ["🌐 全球通用"];
+    }
+  }
+
+  function populateCountriesDropdown() {
+    const counts = new Map();
+    for (const item of state.allItems) {
+      for (const c of item.countries || []) {
+        counts.set(c, (counts.get(c) || 0) + 1);
+      }
+    }
+    const sorted = [...counts.entries()].sort((a, b) => {
+      if (a[0] === "🌐 全球通用") return 1;
+      if (b[0] === "🌐 全球通用") return -1;
+      return b[1] - a[1];
+    });
+    const options = [`<option value="all">全部具体国家/地区 (${sorted.length})</option>`];
+    for (const [countryLabel, cnt] of sorted) {
+      options.push(`<option value="${escapeHtml(countryLabel)}">${escapeHtml(countryLabel)} (${cnt})</option>`);
+    }
+    el.countrySelect.innerHTML = options.join("");
+  }
+
   function populateSourcesDropdown() {
     const options = [`<option value="all">全部情报来源 (${state.sources.length})</option>`];
     for (const s of state.sources) {
@@ -227,6 +268,18 @@
     el.countCn.textContent = state.allItems.filter((i) => (i.categories || []).includes("cn_sec")).length;
     el.countBreach.textContent = state.allItems.filter((i) => (i.categories || []).includes("data_breach")).length;
 
+    const countByReg = (reg) => state.allItems.filter((i) => (i.regions || []).includes(reg)).length;
+    const specificCount = state.allItems.filter((i) => !(i.regions || []).includes("GLOBAL")).length;
+    el.regCountAll.textContent = total;
+    el.regCountSpecific.textContent = specificCount;
+    el.regCountCN.textContent = countByReg("CN");
+    el.regCountNA.textContent = countByReg("NA");
+    el.regCountEU.textContent = countByReg("EU");
+    el.regCountJPKR.textContent = countByReg("JP_KR");
+    el.regCountAPAC.textContent = countByReg("APAC");
+    el.regCountOTHER.textContent = countByReg("OTHER");
+    el.regCountGLOBAL.textContent = countByReg("GLOBAL");
+
     const okCount = stats?.sources_ok ?? state.sources.filter((s) => s.status === "ok").length;
     const totalSources = stats?.sources_total ?? state.sources.length;
     el.sourceHealthText.textContent = `${okCount}/${totalSources} 情报源在线`;
@@ -241,6 +294,8 @@
     return (
       state.category === "all" &&
       state.severity === "all" &&
+      state.region === "all" &&
+      state.country === "all" &&
       state.source === "all" &&
       state.timeRange === "all" &&
       state.tag === "all" &&
@@ -277,6 +332,16 @@
         return false;
       }
 
+      if (state.region === "SPECIFIC") {
+        if ((item.regions || []).includes("GLOBAL")) return false;
+      } else if (state.region !== "all") {
+        if (!(item.regions || []).includes(state.region)) return false;
+      }
+
+      if (state.country !== "all") {
+        if (!(item.countries || []).includes(state.country)) return false;
+      }
+
       if (state.source !== "all" && item.source_id !== state.source) {
         return false;
       }
@@ -298,6 +363,7 @@
           item.summary,
           item.source_name,
           item.vendor,
+          ...(item.countries || []),
           ...(item.cves || []),
           ...(item.tags || []),
         ]
@@ -331,6 +397,18 @@
     el.clearSearchBtn.classList.toggle("hidden", q.length === 0);
 
     renderFeedList();
+  }
+
+  function renderGeoBadges(item) {
+    return (item.countries || [])
+      .slice(0, 2)
+      .map((c) => {
+        if (c === "🌐 全球通用") {
+          return `<span class="badge badge-geo-global">${escapeHtml(c)}</span>`;
+        }
+        return `<span class="badge badge-geo-specific" data-country="${escapeHtml(c)}" title="点击筛选 ${escapeHtml(c)} 相关情报">${escapeHtml(c)}</span>`;
+      })
+      .join("");
   }
 
   function renderSeverityBadge(item) {
@@ -385,6 +463,7 @@
               <div class="card-top">
                 <div class="badge-row">
                   ${renderSeverityBadge(item)}
+                  ${renderGeoBadges(item)}
                   <span class="badge badge-source">${escapeHtml(item.source_name)}</span>
                 </div>
                 <button
@@ -433,14 +512,17 @@
 
     el.drawerBadges.innerHTML = `
       ${renderSeverityBadge(item)}
+      ${renderGeoBadges(item)}
       <span class="badge badge-source">${escapeHtml(item.source_name)}</span>
     `;
     el.drawerTitle.textContent = item.title;
 
     const catsText = (item.categories || []).map((c) => CATEGORY_LABELS[c] || c).join(" / ");
+    const countriesText = (item.countries || []).join("、");
     const vendorBit = item.vendor ? `<span>🎯 涉及对象: <strong>${escapeHtml(item.vendor)}</strong></span>` : "";
     el.drawerMeta.innerHTML = `
       <span>🕒 发布时间: ${escapeHtml(formatFullTime(item.published_at))}</span>
+      <span>🌍 影响国家/地区: <strong>${escapeHtml(countriesText)}</strong></span>
       <span>📂 分类: ${escapeHtml(catsText)}</span>
       ${vendorBit}
     `;
@@ -509,6 +591,8 @@
   function resetAllFilters() {
     state.category = "all";
     state.severity = "all";
+    state.region = "all";
+    state.country = "all";
     state.source = "all";
     state.timeRange = "all";
     state.tag = "all";
@@ -516,10 +600,12 @@
 
     el.searchInput.value = "";
     el.severitySelect.value = "all";
+    el.countrySelect.value = "all";
     el.sourceSelect.value = "all";
     el.timeSelect.value = "all";
 
     document.querySelectorAll(".cat-tab").forEach((b) => b.classList.toggle("active", b.dataset.category === "all"));
+    document.querySelectorAll(".r-chip").forEach((b) => b.classList.toggle("active", b.dataset.region === "all"));
     document.querySelectorAll(".chip").forEach((b) => b.classList.toggle("active", b.dataset.tag === "all"));
     document.querySelectorAll(".kpi-card").forEach((b) => b.classList.toggle("active-kpi", b.dataset.kpi === "all"));
 
@@ -528,9 +614,10 @@
 
   function exportFilteredCsv() {
     if (!state.filteredItems.length) return;
-    const headers = ["发布时间", "严重等级", "在野利用(KEV)", "CVSS", "来源", "CVE编号", "标题", "原文链接"];
+    const headers = ["发布时间", "影响国家/地区", "严重等级", "在野利用(KEV)", "CVSS", "来源", "CVE编号", "标题", "原文链接"];
     const rows = state.filteredItems.map((i) => [
       formatFullTime(i.published_at),
+      (i.countries || []).join("; "),
       i.severity,
       i.kev ? "是" : "否",
       i.cvss ?? "",
@@ -627,6 +714,10 @@
       state.severity = el.severitySelect.value;
       applyFilters(true);
     });
+    el.countrySelect.addEventListener("change", () => {
+      state.country = el.countrySelect.value;
+      applyFilters(true);
+    });
     el.sourceSelect.addEventListener("change", () => {
       state.source = el.sourceSelect.value;
       applyFilters(true);
@@ -637,6 +728,17 @@
     });
     el.sortSelect.addEventListener("change", () => {
       state.sortBy = el.sortSelect.value;
+      applyFilters(true);
+    });
+
+    // Region chips
+    el.regionChips.addEventListener("click", (e) => {
+      const chip = e.target.closest(".r-chip");
+      if (!chip) return;
+      state.region = chip.dataset.region || "all";
+      state.country = "all";
+      el.countrySelect.value = "all";
+      document.querySelectorAll(".r-chip").forEach((c) => c.classList.toggle("active", c === chip));
       applyFilters(true);
     });
 
@@ -671,6 +773,16 @@
       if (starBtn) {
         e.stopPropagation();
         toggleStar(starBtn.dataset.starId);
+        return;
+      }
+
+      const countryPill = e.target.closest("[data-country]");
+      if (countryPill) {
+        e.stopPropagation();
+        const pickedCountry = countryPill.dataset.country;
+        state.country = pickedCountry;
+        el.countrySelect.value = pickedCountry;
+        applyFilters(true);
         return;
       }
 
@@ -726,10 +838,12 @@
       const data = await resp.json();
 
       state.allItems = Array.isArray(data.items) ? data.items : [];
+      state.allItems.forEach(normalizeItemGeo);
       state.sources = Array.isArray(data.sources) ? data.sources : [];
       state.generatedAt = data.generated_at || null;
 
       populateSourcesDropdown();
+      populateCountriesDropdown();
       renderSourceModal();
       updateStats(data.stats);
       applyFilters(true);

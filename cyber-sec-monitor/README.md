@@ -18,3 +18,34 @@
    - 采集脚本 `scripts/fetch_feeds.py` 仅使用 Python 3 标准库（无需 `pip install` 任何第三方包），每 2 小时自动抓取并发布到 GitHub Pages，且不会向 Git 仓库刷屏提交历史记录。
 
 ---
+
+## 🚀 如何与你现有的 GitHub Pages 个人网站并存部署？
+
+即使你已经有了一个 `<你的用户名>.github.io` 个人网站，GitHub 也允许你为**任意数量的新仓库**单独开启 **Project Pages**，互不干扰：
+
+1. 登录 GitHub，点击右上角 **New repository** 新建一个公开仓库，例如命名为 `cyber-sec-monitor`（**不要**改你原来的 `<用户名>.github.io` 仓库）。
+2. 将本项目目录（`d:\science\cyber-sec-monitor`）下的所有文件推送到该新仓库的 `main` 分支：
+   ```bash
+   cd d:\science\cyber-sec-monitor
+   git init
+   git add .
+   git commit -m "feat: initial SecPulse security monitor"
+   git branch -M main
+   git remote add origin https://github.com/<你的用户名>/cyber-sec-monitor.git
+   git push -u origin main
+   ```
+3. 打开该新仓库的 **Settings** → 左侧菜单点击 **Pages**：
+   - 在 **Build and deployment** -> **Source** 下拉框中，选择 **`GitHub Actions`**（不要选 Deploy from a branch）。
+4. 切换到仓库顶部的 **Actions** 标签页：
+   - 你会看到 `Update Security Feeds & Deploy GitHub Pages` 工作流正在运行（也可点击右侧 **Run workflow** 手动立即触发）。
+   - 约 30 秒运行完成后，你的安全监控站就会正式上线在：
+     `https://<你的用户名>.github.io/cyber-sec-monitor/`
+   - 之后 GitHub Actions 会**每 2 小时自动抓取最新漏洞和新闻并刷新页面**，而你原来的 `https://<你的用户名>.github.io/` 个人网站完全不受任何影响！
+
+---
+
+## 💻 本地运行与手动刷新
+
+在 Windows 本地电脑上无需安装额外依赖：
+- **本地启动网页预览**：双击运行 `start_local.bat`，自动打开浏览器访问 `http://localhost:8765`。
+- **本地立即重新抓取最新数据**：双击运行 `refresh_feeds.bat`，更新 `data/feeds.json` 后刷新浏览器即可。

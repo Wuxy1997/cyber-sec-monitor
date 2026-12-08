@@ -77,6 +77,171 @@ TOPIC_RULES: list[tuple[str, list[str]]] = [
     ("网络与边界设备", ["fortinet", "fortios", "ivanti", "palo alto", "cisco", "sonicwall", "citrix", "f5", "vpn", "防火墙", "路由器"]),
 ]
 
+# ISO-2 Country Code -> (Display Label, Macro Region Bucket)
+# Buckets: CN (中国), NA (美国/北美), EU (欧洲/英国), JP_KR (日韩), APAC (亚太其他), OTHER (中东/俄乌/拉美/其他), GLOBAL (全球通用)
+ISO_COUNTRY_MAP: dict[str, tuple[str, str]] = {
+    "CN": ("🇨🇳 中国", "CN"),
+    "HK": ("🇭🇰 中国香港", "CN"),
+    "TW": ("🇹🇼 中国台湾", "CN"),
+    "MO": ("🇲🇴 中国澳门", "CN"),
+    "US": ("🇺🇸 美国", "NA"),
+    "CA": ("🇨🇦 加拿大", "NA"),
+    "GB": ("🇬🇧 英国", "EU"),
+    "UK": ("🇬🇧 英国", "EU"),
+    "DE": ("🇩🇪 德国", "EU"),
+    "FR": ("🇫🇷 法国", "EU"),
+    "IT": ("🇮🇹 意大利", "EU"),
+    "ES": ("🇪🇸 西班牙", "EU"),
+    "NL": ("🇳🇱 荷兰", "EU"),
+    "SE": ("🇸🇪 瑞典", "EU"),
+    "CH": ("🇨🇭 瑞士", "EU"),
+    "PL": ("🇵🇱 波兰", "EU"),
+    "BE": ("🇧🇪 比利时", "EU"),
+    "AT": ("🇦🇹 奥地利", "EU"),
+    "IE": ("🇮🇪 爱尔兰", "EU"),
+    "DK": ("🇩🇰 丹麦", "EU"),
+    "NO": ("🇳🇴 挪威", "EU"),
+    "FI": ("🇫🇮 芬兰", "EU"),
+    "PT": ("🇵🇹 葡萄牙", "EU"),
+    "CZ": ("🇨🇿 捷克", "EU"),
+    "RO": ("🇷🇴 罗马尼亚", "EU"),
+    "GR": ("🇬🇷 希腊", "EU"),
+    "EU": ("🇪🇺 欧盟", "EU"),
+    "JP": ("🇯🇵 日本", "JP_KR"),
+    "KR": ("🇰🇷 韩国", "JP_KR"),
+    "KP": ("🇰🇵 朝鲜", "JP_KR"),
+    "SG": ("🇸🇬 新加坡", "APAC"),
+    "AU": ("🇦🇺 澳大利亚", "APAC"),
+    "NZ": ("🇳🇿 新西兰", "APAC"),
+    "IN": ("🇮🇳 印度", "APAC"),
+    "ID": ("🇮🇩 印尼", "APAC"),
+    "MY": ("🇲🇾 马来西亚", "APAC"),
+    "TH": ("🇹🇭 泰国", "APAC"),
+    "VN": ("🇻🇳 越南", "APAC"),
+    "PH": ("🇵🇭 菲律宾", "APAC"),
+    "PK": ("🇵🇰 巴基斯坦", "APAC"),
+    "RU": ("🇷🇺 俄罗斯", "OTHER"),
+    "UA": ("🇺🇦 乌克兰", "OTHER"),
+    "IL": ("🇮🇱 以色列", "OTHER"),
+    "IR": ("🇮🇷 伊朗", "OTHER"),
+    "AE": ("🇦🇪 阿联酋", "OTHER"),
+    "SA": ("🇸🇦 沙特", "OTHER"),
+    "TR": ("🇹🇷 土耳其", "OTHER"),
+    "BR": ("🇧🇷 巴西", "OTHER"),
+    "MX": ("🇲🇽 墨西哥", "OTHER"),
+    "AR": ("🇦🇷 阿根廷", "OTHER"),
+    "CL": ("🇨🇱 智利", "OTHER"),
+    "CO": ("🇨🇴 哥伦比亚", "OTHER"),
+    "ZA": ("🇿🇦 南非", "OTHER"),
+    "EG": ("🇪🇬 埃及", "OTHER"),
+}
+
+TLD_COUNTRY_MAP: dict[str, str] = {
+    ".cn": "CN", ".hk": "HK", ".tw": "TW", ".mo": "MO",
+    ".uk": "GB", ".de": "DE", ".fr": "FR", ".it": "IT", ".es": "ES",
+    ".nl": "NL", ".se": "SE", ".ch": "CH", ".pl": "PL", ".be": "BE",
+    ".ie": "IE", ".at": "AT", ".dk": "DK", ".no": "NO", ".fi": "FI",
+    ".eu": "EU", ".jp": "JP", ".kr": "KR", ".sg": "SG", ".au": "AU",
+    ".nz": "NZ", ".in": "IN", ".id": "ID", ".my": "MY", ".th": "TH",
+    ".vn": "VN", ".ph": "PH", ".ca": "CA", ".gov": "US", ".mil": "US",
+    ".ru": "RU", ".ua": "UA", ".il": "IL", ".ir": "IR", ".ae": "AE",
+    ".sa": "SA", ".tr": "TR", ".br": "BR", ".mx": "MX", ".ar": "AR",
+    ".za": "ZA",
+}
+
+GEO_TEXT_RULES: list[tuple[str, str, re.Pattern[str]]] = [
+    (
+        "🇨🇳 中国",
+        "CN",
+        re.compile(
+            r"(\bchina\b|\bchinese\b|\bbeijing\b|\bshanghai\b|中国|国内|网信办|工信部|公安部|护网|国家信息安全|"
+            r"用友|\byonyou\b|致远|\bseeyon\b|泛微|\bweaver\b|e-cology|金蝶|\bkingdee\b|若依|\bruoyi\b|禅道|\bzentao\b|"
+            r"深信服|\bsangfor\b|奇安信|绿盟|启明星辰|安恒|天融信|华为|\bhuawei\b|海康|\bhikvision\b|大华|\bdahua\b|"
+            r"阿里云|腾讯云|微信|钉钉|飞书|达梦|人大金仓|宝塔面板|\bjeecg\b|\bfastjson\b|\bthinkphp\b)",
+            re.I,
+        ),
+    ),
+    ("🇭🇰 中国香港", "CN", re.compile(r"(\bhong\s+kong\b|香港)", re.I)),
+    ("🇹🇼 中国台湾", "CN", re.compile(r"(\btaiwan\b|\btaiwanese\b|台湾)", re.I)),
+    (
+        "🇺🇸 美国",
+        "NA",
+        re.compile(
+            r"(\bu\.s\.(?!\s*dollar)|\bunited\s+states\b|\bamerican\b|\busa\b|\bfbi\b|\bnsa\b|\bdoj\b|\bftc\b|"
+            r"\bhipaa\b|\bpentagon\b|\bwhite\s+house\b|美国|五角大楼|美国联邦)",
+            re.I,
+        ),
+    ),
+    ("🇨🇦 加拿大", "NA", re.compile(r"(\bcanada\b|\bcanadian\b|加拿大)", re.I)),
+    ("🇪🇺 欧盟", "EU", re.compile(r"(\beuropean\s+union\b|\beurope\b|\bgdpr\b|\bnis2\b|\benisa\b|\beuropol\b|欧盟|欧洲)", re.I)),
+    ("🇬🇧 英国", "EU", re.compile(r"(\bu\.k\.|\bunited\s+kingdom\b|\bbritish\b|\bbritain\b|\bnhs\b|\bncsc\b|英国)", re.I)),
+    ("🇩🇪 德国", "EU", re.compile(r"(\bgermany\b|\bgerman\b|\bbsi\b|德国)", re.I)),
+    ("🇫🇷 法国", "EU", re.compile(r"(\bfrance\b|\bfrench\b|\banssi\b|法国)", re.I)),
+    ("🇮🇹 意大利", "EU", re.compile(r"(\bitaly\b|\bitalian\b|意大利)", re.I)),
+    ("🇪🇸 西班牙", "EU", re.compile(r"(\bspain\b|\bspanish\b|西班牙)", re.I)),
+    ("🇳🇱 荷兰", "EU", re.compile(r"(\bnetherlands\b|\bdutch\b|荷兰)", re.I)),
+    ("🇯🇵 日本", "JP_KR", re.compile(r"(\bjapan\b|\bjapanese\b|\bjpcert\b|日本)", re.I)),
+    ("🇰🇷 韩国", "JP_KR", re.compile(r"(\bsouth\s+korea\b|\bkorean\b|\bkisa\b|韩国)", re.I)),
+    ("🇰🇵 朝鲜", "JP_KR", re.compile(r"(\bnorth\s+korea\b|\bdprk\b|\blazarus\b|\bkimsuky\b|朝鲜)", re.I)),
+    ("🇸🇬 新加坡", "APAC", re.compile(r"(\bsingapore\b|\bsingaporean\b|新加坡)", re.I)),
+    ("🇦🇺 澳大利亚", "APAC", re.compile(r"(\baustralia\b|\baustralian\b|澳大利亚|澳洲)", re.I)),
+    ("🇮🇳 印度", "APAC", re.compile(r"(\bindia\b|\bindian\b|\bcert-in\b|印度)", re.I)),
+    ("🌏 东南亚", "APAC", re.compile(r"(\basean\b|\bindonesia\b|\bmalaysia\b|\bthailand\b|\bvietnam\b|\bphilippines\b|东南亚|印尼|马来西亚|泰国|越南|菲律宾)", re.I)),
+    ("🇷🇺 俄罗斯", "OTHER", re.compile(r"(\brussia\b|\brussian\b|\bfancy\s+bear\b|\bsandworm\b|俄罗斯)", re.I)),
+    ("🇺🇦 乌克兰", "OTHER", re.compile(r"(\bukraine\b|\bukrainian\b|乌克兰)", re.I)),
+    ("🇮🇱 以色列", "OTHER", re.compile(r"(\bisrael\b|\bisraeli\b|以色列)", re.I)),
+    ("🇮🇷 伊朗", "OTHER", re.compile(r"(\biran\b|\biranian\b|伊朗)", re.I)),
+    ("🇧🇷 巴西", "OTHER", re.compile(r"(\bbrazil\b|\bbrazilian\b|巴西)", re.I)),
+]
+
+
+def enrich_item_geography(item: dict[str, Any]) -> None:
+    """Infer affected countries and macro regions for an item."""
+    countries: list[str] = []
+    regions: list[str] = []
+
+    def add_geo(label: str, bucket: str) -> None:
+        if label and label not in countries:
+            countries.append(label)
+        if bucket and bucket not in regions:
+            regions.append(bucket)
+
+    # 1. Explicit ISO-2 country code (e.g. Ransomware.live)
+    iso_code = str(item.get("country_code") or "").strip().upper()
+    if iso_code and len(iso_code) == 2:
+        if iso_code in ISO_COUNTRY_MAP:
+            lbl, bkt = ISO_COUNTRY_MAP[iso_code]
+            add_geo(lbl, bkt)
+        else:
+            add_geo(f"🌍 {iso_code}", "OTHER")
+
+    # 2. Domain ccTLD check (e.g. HIBP or Ransomware victim domain)
+    vendor_or_domain = str(item.get("vendor") or "").strip().lower()
+    if "." in vendor_or_domain and " " not in vendor_or_domain:
+        host = vendor_or_domain.split("/")[0]
+        for tld, mapped_iso in TLD_COUNTRY_MAP.items():
+            if host.endswith(tld):
+                lbl, bkt = ISO_COUNTRY_MAP[mapped_iso]
+                add_geo(lbl, bkt)
+                break
+
+    # 3. Text & vendor ecosystem detection (strip boilerplate CISA action text to avoid false US match)
+    title_txt = str(item.get("title") or "").replace("[CISA KEV]", "")
+    summary_txt = str(item.get("summary") or "").split("CISA 限期修复日:")[0]
+    haystack = f"{title_txt} {summary_txt} {item.get('vendor') or ''}"
+
+    for label, bucket, pattern in GEO_TEXT_RULES:
+        if pattern.search(haystack):
+            add_geo(label, bucket)
+
+    # 4. Default to Global if universal software/component vulnerability or general tech intel
+    if not regions:
+        countries = ["🌐 全球通用"]
+        regions = ["GLOBAL"]
+
+    item["countries"] = countries[:3]
+    item["regions"] = regions
+
 
 def make_ssl_context() -> ssl.SSLContext:
     ctx = ssl.create_default_context()
@@ -702,6 +867,7 @@ def fetch_ransomware_live() -> tuple[list[dict[str, Any]], dict[str, Any]]:
                 "kev": False,
                 "cves": extract_cves(desc_raw),
                 "vendor": domain or victim_name,
+                "country_code": country,
                 "tags": extract_tags(title, summary, extra_tags),
             })
 
@@ -974,6 +1140,8 @@ def main() -> int:
             print(f"  -> {meta['name']}: {status_icon} [{meta['count']} items]")
 
     merged = deduplicate_and_sort(all_items)
+    for item in merged:
+        enrich_item_geography(item)
 
     if len(merged) == 0 and OUTPUT_FILE.exists():
         print("[SecPulse] Warning: 0 items fetched (network unavailable?). Keeping existing feeds.json.")
@@ -993,6 +1161,15 @@ def main() -> int:
             "intl_news": sum(1 for i in merged if "intl_news" in i.get("categories", [])),
             "cn_sec": sum(1 for i in merged if "cn_sec" in i.get("categories", [])),
             "data_breach": sum(1 for i in merged if "data_breach" in i.get("categories", [])),
+        },
+        "by_region": {
+            "CN": sum(1 for i in merged if "CN" in i.get("regions", [])),
+            "NA": sum(1 for i in merged if "NA" in i.get("regions", [])),
+            "EU": sum(1 for i in merged if "EU" in i.get("regions", [])),
+            "JP_KR": sum(1 for i in merged if "JP_KR" in i.get("regions", [])),
+            "APAC": sum(1 for i in merged if "APAC" in i.get("regions", [])),
+            "OTHER": sum(1 for i in merged if "OTHER" in i.get("regions", [])),
+            "GLOBAL": sum(1 for i in merged if "GLOBAL" in i.get("regions", [])),
         },
         "sources_ok": sum(1 for s in source_statuses if s.get("status") == "ok"),
         "sources_total": len(source_statuses),

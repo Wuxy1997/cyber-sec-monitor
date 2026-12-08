@@ -128,6 +128,10 @@
             <option value="info">安全资讯 / 通报 (Info)</option>
           </select>
 
+          <select id="countrySelect" aria-label="按具体国家或地区筛选">
+            <option value="all">全部国家/地区</option>
+          </select>
+
           <select id="sourceSelect" aria-label="按具体情报源筛选">
             <option value="all">全部情报来源 (16)</option>
           </select>
@@ -145,6 +149,21 @@
             <option value="severity">🚨 严重等级 / CVSS 优先</option>
             <option value="kev_first">🔥 在野利用优先</option>
           </select>
+        </div>
+      </div>
+
+      <div class="region-bar">
+        <span class="bar-label">🌍 影响区域：</span>
+        <div class="region-chips" id="regionChips">
+          <button type="button" class="r-chip active" data-region="all">全部 (<span id="regCountAll">0</span>)</button>
+          <button type="button" class="r-chip r-chip-highlight" data-region="SPECIFIC" title="仅显示针对特定国家/地区的数据泄露、勒索攻击、监管通报与本土软件漏洞">🎯 特定国家/地区事件 (<span id="regCountSpecific">0</span>)</button>
+          <button type="button" class="r-chip" data-region="CN">🇨🇳 中国 (<span id="regCountCN">0</span>)</button>
+          <button type="button" class="r-chip" data-region="NA">🇺🇸 美国/北美 (<span id="regCountNA">0</span>)</button>
+          <button type="button" class="r-chip" data-region="EU">🇪🇺 欧洲/英国 (<span id="regCountEU">0</span>)</button>
+          <button type="button" class="r-chip" data-region="JP_KR">🇯🇵 日韩 (<span id="regCountJPKR">0</span>)</button>
+          <button type="button" class="r-chip" data-region="APAC">🌏 亚太其他 (<span id="regCountAPAC">0</span>)</button>
+          <button type="button" class="r-chip" data-region="OTHER">🌍 中东/俄乌/拉美 (<span id="regCountOTHER">0</span>)</button>
+          <button type="button" class="r-chip" data-region="GLOBAL">🌐 全球通用组件 (<span id="regCountGLOBAL">0</span>)</button>
         </div>
       </div>
 
